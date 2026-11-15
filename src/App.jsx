@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import PassagePicker from './PassagePicker';
 import SyncPanel from './SyncPanel';
 import { useCloudSync } from './sync';
@@ -509,11 +509,17 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
   }
 
   // 받아 적는 칸이 글 길이에 맞춰 늘어나게
-  useEffect(() => {
+  // (높이를 잠깐 'auto'로 줄였다 늘리면 화면이 짧아졌다 길어지며 스크롤이 맨 위로 튐 → 줄이지 않고 재고, 스크롤 위치도 되돌림)
+  useLayoutEffect(() => {
     const el = bodyRef.current;
     if (!el) return;
+    const y = window.scrollY;
+    el.style.minHeight = el.offsetHeight + 'px';
     el.style.height = 'auto';
-    el.style.height = Math.max(220, el.scrollHeight) + 'px';
+    const need = el.scrollHeight;
+    el.style.minHeight = '';
+    el.style.height = Math.max(220, need) + 'px';
+    if (window.scrollY !== y) window.scrollTo(0, y);
   }, [note.body]);
 
   function addPassage(p) {
