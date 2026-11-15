@@ -62,6 +62,18 @@ const EN = {
   '"{label}" 말씀을 이 노트에서 뗄까요?': 'Remove "{label}" from this note?',
   '장': 'chapter',
   '편': 'psalm',
+  // 영어 교정
+  '✨ 영어 교정': '✨ Check my English',
+  '교정 중…': 'Checking…',
+  '내가 쓴 글': 'What I wrote',
+  '교정한 글': 'Corrected',
+  '이대로 바꾸기': 'Use this',
+  '고칠 곳이 없어요. 잘 썼어요! 👏': 'Nothing to fix. Well done! 👏',
+  '교정할 영어 문장을 찾지 못했어요. 영어를 쓴 문단에 커서를 두거나, 교정할 글을 드래그해서 골라 주세요.': 'No English found. Put the cursor in the paragraph, or select the text to check.',
+  '영어 교정이 아직 설정되지 않았어요.': 'English checking is not set up yet.',
+  '오늘 사용 횟수를 다 썼어요. 내일 다시 해 주세요.': "You've used today's checks. Please try again tomorrow.",
+  '교정하지 못했어요. 잠시 뒤에 다시 해 주세요.': "Couldn't check it. Please try again shortly.",
+  '그 사이 글이 바뀌어서 적용하지 못했어요. 다시 교정해 주세요.': 'The text changed in the meantime. Please check again.',
   // 설정
   '화면 분위기': 'Theme',
   '산뜻': 'Fresh',

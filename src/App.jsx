@@ -451,6 +451,62 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
   const [paste, setPaste] = useState({ label: '', text: '' });
   const [closed, setClosed] = useState({}); // 접어 둔 말씀 id
   const bodyRef = useRef(null);
+  const [fix, setFix] = useState(null); // 영어 교정: null | { loading, orig, start, end, corrected, notes, error }
+
+  // 영어 교정: 고른 글자가 있으면 그것을, 없으면 커서가 있는 문단을 AI에게 보냄
+  async function checkEnglish() {
+    const el = bodyRef.current;
+    const body = note.body;
+    let a = el ? el.selectionStart : 0;
+    let b = el ? el.selectionEnd : 0;
+    if (a === b) {
+      const before = body.lastIndexOf('\n\n', Math.max(0, a - 1));
+      const after = body.indexOf('\n\n', a);
+      a = before < 0 ? 0 : before + 2;
+      b = after < 0 ? body.length : after;
+    }
+    const orig = body.slice(a, b);
+    if (!/[A-Za-z]/.test(orig)) {
+      setFix({ error: t('교정할 영어 문장을 찾지 못했어요. 영어를 쓴 문단에 커서를 두거나, 교정할 글을 드래그해서 골라 주세요.') });
+      return;
+    }
+    setFix({ loading: true });
+    try {
+      const res = await fetch('/api/correct', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: orig, lang: getLang() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        const code = data.error || '';
+        setFix({
+          error:
+            res.status === 404 || code === 'not_configured'
+              ? t('영어 교정이 아직 설정되지 않았어요.')
+              : code === 'rate_limited'
+              ? t('오늘 사용 횟수를 다 썼어요. 내일 다시 해 주세요.')
+              : t('교정하지 못했어요. 잠시 뒤에 다시 해 주세요.'),
+        });
+        return;
+      }
+      setFix({ orig, start: a, end: b, corrected: data.corrected, notes: data.notes || [] });
+    } catch {
+      setFix({ error: t('인터넷 연결을 확인해 주세요.') });
+    }
+  }
+
+  function applyFix() {
+    const body = note.body;
+    let start = fix.start;
+    if (body.slice(start, fix.end) !== fix.orig) start = body.indexOf(fix.orig); // 그 사이 글이 바뀌었으면 원래 글을 다시 찾음
+    if (start < 0) {
+      setFix({ error: t('그 사이 글이 바뀌어서 적용하지 못했어요. 다시 교정해 주세요.') });
+      return;
+    }
+    onPatch({ body: body.slice(0, start) + fix.corrected + body.slice(start + fix.orig.length) });
+    setFix(null);
+  }
 
   // 받아 적는 칸이 글 길이에 맞춰 늘어나게
   useEffect(() => {
@@ -613,6 +669,33 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
           onChange={(e) => onPatch({ body: e.target.value })}
           placeholder={t('말씀을 들으며 감동받은 부분, 요점을 적어 보세요')}
         />
+        <button className="aibtn" onClick={checkEnglish} disabled={fix && fix.loading}>
+          {fix && fix.loading ? t('교정 중…') : t('✨ 영어 교정')}
+        </button>
+        {fix && fix.error && <p className="msg error">{fix.error}</p>}
+        {fix && fix.corrected && (
+          <div className="fixbox">
+            <div className="fixlabel">{t('내가 쓴 글')}</div>
+            <div className="fixtext orig">{fix.orig}</div>
+            <div className="fixlabel">{t('교정한 글')}</div>
+            <div className="fixtext">{fix.corrected}</div>
+            {fix.notes.length > 0 ? (
+              <ul className="fixnotes">
+                {fix.notes.map((n, i) => (
+                  <li key={i}>{n}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="msg">{t('고칠 곳이 없어요. 잘 썼어요! 👏')}</p>
+            )}
+            <div className="row">
+              <button className="primary" onClick={applyFix}>
+                {t('이대로 바꾸기')}
+              </button>
+              <button onClick={() => setFix(null)}>{t('닫기')}</button>
+            </div>
+          </div>
+        )}
       </div>
     </>
   );
