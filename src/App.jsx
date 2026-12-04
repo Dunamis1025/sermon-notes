@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import PassagePicker from './PassagePicker';
 import SyncPanel from './SyncPanel';
+import Prayers, { PRAYER_KEY, normalizePrayer } from './Prayers';
 import { useCloudSync } from './sync';
 import { firebaseConfig } from './firebaseConfig';
 import { t, setLang, detectLang, locale, getLang } from './i18n';
@@ -100,6 +101,7 @@ function refLabels(n) {
 
 const TRANSLATIONS = [
   { code: 'KRV', name: '한국어 (개역한글)' },
+  { code: 'RNKSV', name: '한국어 (새번역)' },
   { code: 'NIV', name: 'English (NIV)' },
   { code: 'ESV', name: 'English (ESV)' },
   { code: 'KJV', name: 'English (KJV)' },
@@ -114,6 +116,8 @@ export default function App() {
     return { translation: lang === 'en' ? 'NIV' : 'KRV', theme: 'fresh', ...stored, lang };
   });
   setLang(settings.lang); // 화면을 그리기 전에 언어 적용
+  const [prayers, setPrayers] = useState(() => load(PRAYER_KEY, []).map(normalizePrayer));
+  useEffect(() => save(PRAYER_KEY, prayers), [prayers]);
   const [editingId, setEditingId] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
 
@@ -222,6 +226,26 @@ export default function App() {
     setEditingId(null);
   }
 
+  // 목록 위쪽의 탭: 설교 노트(주된 기능) / 기도 제목
+  const tabs = (
+    <div className="segtabs" role="tablist">
+      {[
+        ['notes', '설교 노트'],
+        ['prayers', '기도 제목'],
+      ].map(([id, label]) => (
+        <button
+          key={id}
+          role="tab"
+          aria-selected={(settings.tab || 'notes') === id}
+          className={(settings.tab || 'notes') === id ? 'seg on' : 'seg'}
+          onClick={() => setSettings({ ...settings, tab: id })}
+        >
+          {t(label)}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <div className="app">
       {editing ? (
@@ -237,13 +261,18 @@ export default function App() {
           onSave={saveNow}
         />
       ) : (
+        settings.tab === 'prayers' ? (
+          <Prayers prayers={prayers} setPrayers={setPrayers} head={tabs} onSettings={() => setShowSettings(true)} />
+        ) : (
         <List
+          head={tabs}
           notes={notes}
           onOpen={setEditingId}
           onCreate={createNote}
           onDelete={removeNote}
           onSettings={() => setShowSettings(true)}
         />
+        )
       )}
       {showSettings && (
         <Settings
@@ -251,6 +280,8 @@ export default function App() {
           setSettings={setSettings}
           notes={notes}
           setNotes={setNotes}
+          prayers={prayers}
+          setPrayers={setPrayers}
           cloud={cloud}
           user={user}
           sync={sync}
@@ -268,7 +299,7 @@ export default function App() {
 
 /* ───────────── 목록 + 검색 ───────────── */
 
-function List({ notes, onOpen, onCreate, onDelete, onSettings }) {
+function List({ head, notes, onOpen, onCreate, onDelete, onSettings }) {
   const [armedId, setArmedId] = useState(null); // 삭제/취소 버튼이 열려 있는 노트
   const [query, setQuery] = useState('');
   const [month, setMonth] = useState('all');
@@ -309,7 +340,7 @@ function List({ notes, onOpen, onCreate, onDelete, onSettings }) {
   return (
     <>
       <header className="topbar">
-        <h1>{t('설교 노트')}</h1>
+        {head}
         <button className="icon-btn" onClick={onSettings} aria-label={t('설정')}>
           ⚙︎
         </button>
@@ -709,7 +740,7 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
 
 /* ───────────── 설정 / 백업 ───────────── */
 
-function Settings({ settings, setSettings, notes, setNotes, cloud, user, sync, onClose }) {
+function Settings({ settings, setSettings, notes, setNotes, prayers, setPrayers, cloud, user, sync, onClose }) {
   const fileRef = useRef(null);
   const [msg, setMsg] = useState('');
 
@@ -722,7 +753,7 @@ function Settings({ settings, setSettings, notes, setNotes, cloud, user, sync, o
 
   async function exportAll() {
     const name = `sermon-notes-${todayStr()}.json`;
-    const text = JSON.stringify({ app: 'sermon-notes', notes }, null, 2);
+    const text = JSON.stringify({ app: 'sermon-notes', notes, prayers }, null, 2);
     // 아이폰·아이패드: 공유 창(에어드롭, 파일에 저장, 카카오톡 등)으로 보냄
     try {
       const file = new File([text], name, { type: 'application/json' });
@@ -752,7 +783,16 @@ function Settings({ settings, setSettings, notes, setNotes, cloud, user, sync, o
         const have = new Set(notes.map((n) => n.id));
         const add = incoming.filter((n) => n && n.id && n.date && !have.has(n.id)).map(normalizeNote);
         setNotes((prev) => [...prev, ...add]);
-        setMsg(t('{n}개의 노트를 가져왔어요.', { n: add.length }));
+        const havePray = new Set(prayers.map((p) => p.id));
+        const addPray = (Array.isArray(data.prayers) ? data.prayers : [])
+          .filter((p) => p && p.id && p.title && !havePray.has(String(p.id)))
+          .map(normalizePrayer);
+        if (addPray.length) setPrayers((prev) => [...prev, ...addPray]);
+        setMsg(
+          addPray.length
+            ? t('{n}개의 노트와 {m}개의 기도 제목을 가져왔어요.', { n: add.length, m: addPray.length })
+            : t('{n}개의 노트를 가져왔어요.', { n: add.length })
+        );
       } catch {
         setMsg(t('파일을 읽지 못했어요.'));
       }

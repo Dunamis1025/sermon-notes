@@ -287,3 +287,29 @@ button.primary.small { padding: 8px 18px; font-size: 15px; border-radius: var(--
 .fixtext { white-space: pre-wrap; line-height: 1.7; }
 .fixtext.orig { opacity: 0.6; text-decoration: line-through; text-decoration-thickness: 1px; }
 .fixnotes { margin: 4px 0; padding-left: 18px; font-size: 14px; line-height: 1.6; }
+
+/* 탭: 설교 노트 / 기도 제목 */
+.segtabs { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--chip-bg, rgba(127,127,127,0.14)); }
+.seg { border: none; background: transparent; padding: 6px 14px; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--muted); }
+.seg.on { background: var(--accent); color: var(--accent-ink, #fff); }
+
+/* 기도 제목 */
+.prayadd { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 10px; }
+.prayadd .row { display: flex; gap: 8px; }
+.prayadd .row input { flex: 1; min-width: 0; }
+.praygroup { margin: 14px 0; }
+.praygroup h3 { font-size: 14px; margin: 0 0 6px; color: var(--muted); font-weight: 600; }
+.praygroup h3 span { opacity: 0.7; margin-left: 4px; }
+.praylist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.prayitem { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.prayitem.answered { border-color: var(--accent); }
+.praysum { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; padding: 12px 14px; background: none; border: none; }
+.praytitle { font-size: 16px; line-height: 1.5; }
+.praymeta { font-size: 12px; color: var(--muted); display: flex; gap: 8px; }
+.praymeta b { font-weight: 600; color: var(--accent); }
+.prayanswer { font-size: 14px; line-height: 1.5; color: var(--muted); white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.prayedit { display: flex; flex-direction: column; gap: 8px; padding: 0 14px 14px; }
+.prayedit label { font-size: 12px; color: var(--muted); }
+.prayedit .row { display: flex; gap: 8px; }
+.prayedit .row button { flex: 1; }
+button.danger { color: var(--danger, #c0392b); }
