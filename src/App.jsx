@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import PassagePicker from './PassagePicker';
 import SyncPanel from './SyncPanel';
 import { splitMarked, stripMarks, toggleHighlight } from './highlight';
+
+const HL_COLORS = ['y', 'g', 'p'];
 import Prayers, { PRAYER_KEY, normalizePrayer } from './Prayers';
 import { useCloudSync } from './sync';
 import { firebaseConfig } from './firebaseConfig';
@@ -500,6 +502,20 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
   const rangeRef = useRef(null); // 받아 적는 칸에서 마지막으로 고른 글 범위 { a, b }
   const [hint, setHint] = useState('');
   const [bodyFocus, setBodyFocus] = useState(false);
+  const [lastColor, setLastColor] = useState(() => {
+    try {
+      return localStorage.getItem('sermon-hl-color') || 'y';
+    } catch (e) {
+      return 'y';
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('sermon-hl-color', lastColor);
+    } catch (e) {
+      /* ignore */
+    }
+  }, [lastColor]);
   const [kb, setKb] = useState(0); // 키보드가 가린 높이 (떠 있는 형광펜 버튼을 키보드 위에 두기 위함)
   useEffect(() => {
     const vv = window.visualViewport;
@@ -527,13 +543,15 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
     const id = setTimeout(() => setHint(''), 3200);
     return () => clearTimeout(id);
   }, [hint]);
-  function highlight() {
+  function highlight(color) {
+    if (typeof color !== 'string') color = lastColor;
+    setLastColor(color);
     const r = rangeRef.current;
     if (!r) {
       setHint(t('받아 적는 칸에서 강조할 글을 길게 눌러 고른 뒤 눌러 주세요.'));
       return;
     }
-    const res = toggleHighlight(note.body, Math.min(r.a, note.body.length), Math.min(r.b, note.body.length));
+    const res = toggleHighlight(note.body, Math.min(r.a, note.body.length), Math.min(r.b, note.body.length), color);
     if (!res) {
       setHint(t('강조할 글이 없어요.'));
       return;
@@ -691,7 +709,7 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
             {t('저장')}
           </button>
         </div>
-        <button className="icon-btn" onClick={highlight} aria-label={t('형광펜')} title={t('형광펜')}>
+        <button className="icon-btn" onClick={() => highlight()} aria-label={t('형광펜')} title={t('형광펜')}>
           🖍
         </button>
         <button className="icon-btn danger" onClick={onDelete} aria-label={t('삭제')}>
@@ -850,7 +868,7 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
         <div className="bodywrap">
           <div className="mirror" aria-hidden="true">
             {splitMarked(note.body).map((part, i) =>
-              part.hl ? <mark key={i}>{part.text}</mark> : <span key={i}>{part.text}</span>
+              part.hl ? <mark key={i} data-c={part.color}>{part.text}</mark> : <span key={i}>{part.text}</span>
             )}
             {'\n\u200b'}
           </div>
@@ -871,7 +889,7 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
         {bodyFocus && !ins && (
           <button
             className="hlfloat vfloat"
-            style={{ bottom: kb + 124 }}
+            style={{ bottom: kb + 136 }}
             onMouseDown={(e) => e.preventDefault()}
             onTouchStart={(e) => e.preventDefault()}
             onClick={openInsert}
@@ -881,16 +899,12 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
           </button>
         )}
         {bodyFocus && (
-          <button
-            className="hlfloat"
-            style={{ bottom: kb + 64 }}
-            onMouseDown={(e) => e.preventDefault()}
-            onTouchStart={(e) => e.preventDefault()}
-            onClick={highlight}
-            aria-label={t('형광펜')}
-          >
-            🖍
-          </button>
+          <div className="hlpill" style={{ bottom: kb + 64 }} onMouseDown={(e) => e.preventDefault()} onTouchStart={(e) => e.preventDefault()}>
+            <span aria-hidden="true">🖍</span>
+            {HL_COLORS.map((c) => (
+              <button key={c} className="hldot" data-c={c} onClick={() => highlight(c)} aria-label={`${t('형광펜')} ${c}`} />
+            ))}
+          </div>
         )}
         {hint && <p className="msg hint">{hint}</p>}
         <button className="aibtn" onClick={checkEnglish} disabled={fix && fix.loading}>

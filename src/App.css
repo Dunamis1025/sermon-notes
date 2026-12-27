@@ -330,3 +330,10 @@ button.danger { color: var(--danger, #c0392b); }
 /* 키보드 위에 떠 있는 형광펜 버튼 */
 .hlfloat { position: fixed; right: 14px; z-index: 40; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--line); background: #fff176; font-size: 24px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28); cursor: pointer; padding: 0; }
 .hlfloat.vfloat { background: var(--card); }
+
+.bodywrap .mirror mark[data-c='g'] { background: #b9f6ca; }
+.bodywrap .mirror mark[data-c='p'] { background: #ffc1e3; }
+.hlpill { position: fixed; right: 14px; z-index: 40; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28); font-size: 20px; }
+.hldot { width: 36px; height: 36px; border-radius: 50%; border: 2px solid rgba(0, 0, 0, 0.12); padding: 0; cursor: pointer; background: #fff176; }
+.hldot[data-c='g'] { background: #b9f6ca; }
+.hldot[data-c='p'] { background: #ffc1e3; }
