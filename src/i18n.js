@@ -32,6 +32,8 @@ const EN = {
   '새 노트': 'New note',
   '삭제': 'Delete',
   '형광펜': 'Highlighter',
+  '실행 취소': 'Undo',
+  '다시 실행': 'Redo',
   '받아 적는 칸에서 강조할 글을 길게 눌러 고른 뒤 눌러 주세요.': 'Select the text in your notes (long-press), then tap the highlighter.',
   '강조할 글이 없어요.': 'Nothing to highlight.',
   '취소': 'Cancel',

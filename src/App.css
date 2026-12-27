@@ -337,3 +337,5 @@ button.danger { color: var(--danger, #c0392b); }
 .hldot { width: 36px; height: 36px; border-radius: 50%; border: 2px solid rgba(0, 0, 0, 0.12); padding: 0; cursor: pointer; background: #fff176; }
 .hldot[data-c='g'] { background: #b9f6ca; }
 .hldot[data-c='p'] { background: #ffc1e3; }
+.hlundo { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); font-size: 20px; padding: 0; cursor: pointer; line-height: 1; }
+.hlundo:disabled { opacity: 0.3; }

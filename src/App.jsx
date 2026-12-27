@@ -543,6 +543,55 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
     const id = setTimeout(() => setHint(''), 3200);
     return () => clearTimeout(id);
   }, [hint]);
+  // 실행 취소 / 다시 실행: 받아 적는 글의 변경 기록 (타이핑은 1초 안에 이어 쓴 것끼리 묶음)
+  const histRef = useRef({ stack: [note.body], i: 0, kind: '', t: 0 });
+  const [, setHistTick] = useState(0);
+  function patchBody(body, kind) {
+    const h = histRef.current;
+    if (h.stack[h.i] !== body) {
+      const now = Date.now();
+      if (kind === 'type' && h.kind === 'type' && now - h.t < 1000 && h.i === h.stack.length - 1 && h.i > 0) {
+        h.stack[h.i] = body;
+      } else {
+        h.stack = h.stack.slice(0, h.i + 1);
+        h.stack.push(body);
+        h.i += 1;
+        if (h.stack.length > 100) {
+          h.stack.shift();
+          h.i -= 1;
+        }
+      }
+      h.kind = kind;
+      h.t = now;
+      setHistTick((x) => x + 1);
+    }
+    onPatch({ body });
+  }
+  function stepHistory(dir) {
+    const h = histRef.current;
+    const ni = h.i + dir;
+    if (ni < 0 || ni >= h.stack.length) return;
+    const from = note.body;
+    const to = h.stack[ni];
+    h.i = ni;
+    h.kind = '';
+    setHistTick((x) => x + 1);
+    let p = 0;
+    while (p < from.length && p < to.length && from[p] === to[p]) p += 1;
+    let q = 0;
+    while (q < from.length - p && q < to.length - p && from[from.length - 1 - q] === to[to.length - 1 - q]) q += 1;
+    const caret = to.length - q;
+    onPatch({ body: to });
+    selRef.current = caret;
+    rangeRef.current = { a: caret, b: caret };
+    requestAnimationFrame(() => {
+      const el = bodyRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(caret, caret);
+    });
+  }
+
   function highlight(color) {
     if (typeof color !== 'string') color = lastColor;
     setLastColor(color);
@@ -556,7 +605,7 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
       setHint(t('강조할 글이 없어요.'));
       return;
     }
-    onPatch({ body: res.body });
+    patchBody(res.body, 'hl');
     selRef.current = res.caret;
     rangeRef.current = { a: res.caret, b: res.caret };
     requestAnimationFrame(() => {
@@ -626,7 +675,7 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
       setFix({ error: t('그 사이 글이 바뀌어서 적용하지 못했어요. 다시 교정해 주세요.') });
       return;
     }
-    onPatch({ body: body.slice(0, start) + fix.corrected + body.slice(start + fix.orig.length) });
+    patchBody(body.slice(0, start) + fix.corrected + body.slice(start + fix.orig.length), 'fix');
     setFix(null);
   }
 
@@ -654,7 +703,7 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
     const tail = !after.startsWith('\n') ? '\n' : '';
     const text = lead + block + tail;
     const caret = pos + text.length;
-    onPatch({ body: before + text + after });
+    patchBody(before + text + after, 'ins');
     selRef.current = caret;
     setIns(null);
     requestAnimationFrame(() => {
@@ -876,7 +925,7 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
           ref={bodyRef}
           className="body"
           value={note.body}
-          onChange={(e) => onPatch({ body: e.target.value })}
+          onChange={(e) => patchBody(e.target.value, 'type')}
           onSelect={(e) => (selRef.current = e.target.selectionStart)}
           onFocus={() => setBodyFocus(true)}
           onBlur={(e) => {
@@ -900,7 +949,12 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
         )}
         {bodyFocus && (
           <div className="hlpill" style={{ bottom: kb + 64 }} onMouseDown={(e) => e.preventDefault()} onTouchStart={(e) => e.preventDefault()}>
-            <span aria-hidden="true">🖍</span>
+            <button className="hlundo" disabled={histRef.current.i <= 0} onClick={() => stepHistory(-1)} aria-label={t('실행 취소')}>
+              ↶
+            </button>
+            <button className="hlundo" disabled={histRef.current.i >= histRef.current.stack.length - 1} onClick={() => stepHistory(1)} aria-label={t('다시 실행')}>
+              ↷
+            </button>
             {HL_COLORS.map((c) => (
               <button key={c} className="hldot" data-c={c} onClick={() => highlight(c)} aria-label={`${t('형광펜')} ${c}`} />
             ))}
