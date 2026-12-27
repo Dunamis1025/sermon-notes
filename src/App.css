@@ -329,3 +329,4 @@ button.danger { color: var(--danger, #c0392b); }
 
 /* 키보드 위에 떠 있는 형광펜 버튼 */
 .hlfloat { position: fixed; right: 14px; z-index: 40; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--line); background: #fff176; font-size: 24px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28); cursor: pointer; padding: 0; }
+.hlfloat.vfloat { background: var(--card); }

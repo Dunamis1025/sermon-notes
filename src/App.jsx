@@ -549,6 +549,12 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
     });
   }
   const [ins, setIns] = useState(null); // 받아 적는 칸에 말씀 넣기: null | { mode: 'pick' | 'paste', label, text }
+  const fieldRef = useRef(null);
+  const insOpen = !!ins;
+  useEffect(() => {
+    // 말씀 고르는 창이 열리면 화면 맨 위로 가지 않아도 바로 보이도록 그 자리로 이동
+    if (insOpen && fieldRef.current) fieldRef.current.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [insOpen]);
   const [fix, setFix] = useState(null); // 영어 교정: null | { loading, orig, start, end, corrected, notes, error }
 
   // 영어 교정: 고른 글자가 있으면 그것을, 없으면 커서가 있는 문단을 AI에게 보냄
@@ -793,7 +799,7 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
         )}
       </div>
 
-      <div className="field">
+      <div className="field" ref={fieldRef}>
         <div className="labelrow">
           <label>{t('받아 적기')}</label>
           {!ins && (
@@ -862,6 +868,18 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
           placeholder={t('말씀을 들으며 감동받은 부분, 요점을 적어 보세요')}
         />
         </div>
+        {bodyFocus && !ins && (
+          <button
+            className="hlfloat vfloat"
+            style={{ bottom: kb + 124 }}
+            onMouseDown={(e) => e.preventDefault()}
+            onTouchStart={(e) => e.preventDefault()}
+            onClick={openInsert}
+            aria-label={t('📖 말씀 넣기')}
+          >
+            📖
+          </button>
+        )}
         {bodyFocus && (
           <button
             className="hlfloat"
