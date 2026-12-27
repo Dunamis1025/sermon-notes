@@ -31,6 +31,9 @@ const EN = {
   '노트를 왼쪽으로 밀면 삭제할 수 있어요': 'Swipe a note left to delete it',
   '새 노트': 'New note',
   '삭제': 'Delete',
+  '형광펜': 'Highlighter',
+  '받아 적는 칸에서 강조할 글을 길게 눌러 고른 뒤 눌러 주세요.': 'Select the text in your notes (long-press), then tap the highlighter.',
+  '강조할 글이 없어요.': 'Nothing to highlight.',
   '취소': 'Cancel',
   '(제목 없음)': '(Untitled)',
   // 노트

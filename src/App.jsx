@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import PassagePicker from './PassagePicker';
 import SyncPanel from './SyncPanel';
+import { splitMarked, stripMarks, toggleHighlight } from './highlight';
 import Prayers, { PRAYER_KEY, normalizePrayer } from './Prayers';
 import { useCloudSync } from './sync';
 import { firebaseConfig } from './firebaseConfig';
@@ -339,7 +340,7 @@ function List({ head, notes, onOpen, onCreate, onDelete, onSettings }) {
         dateLabel(n.date),
         n.title,
         refLabels(n),
-        n.body,
+        stripMarks(n.body),
         passageText(n),
       ]
         .join(' ')
@@ -482,7 +483,7 @@ function NoteRow({ n, armed, onArm, onOpen, onDelete }) {
         <div className="card-date">{dateLabel(n.date)}</div>
         <div className="card-title">{n.title || t('(제목 없음)')}</div>
         {n.passages.length > 0 && <div className="card-ref">{refLabels(n)}</div>}
-        {n.body.trim() && <div className="card-snip">{n.body.trim().slice(0, 80)}</div>}
+        {n.body.trim() && <div className="card-snip">{stripMarks(n.body).trim().slice(0, 80)}</div>}
       </button>
     </li>
   );
@@ -496,6 +497,43 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
   const [closed, setClosed] = useState({}); // 접어 둔 말씀 id
   const bodyRef = useRef(null);
   const selRef = useRef(null); // 받아 적는 칸에서 마지막으로 커서가 있던 위치
+  const rangeRef = useRef(null); // 받아 적는 칸에서 마지막으로 고른 글 범위 { a, b }
+  const [hint, setHint] = useState('');
+  // 아이폰에서는 글을 길게 눌러 고르는 동작이 'selectionchange'로만 알려지므로 그걸로 범위를 계속 기억해 둠
+  useEffect(() => {
+    const onSel = () => {
+      const el = bodyRef.current;
+      if (el && document.activeElement === el) rangeRef.current = { a: el.selectionStart, b: el.selectionEnd };
+    };
+    document.addEventListener('selectionchange', onSel);
+    return () => document.removeEventListener('selectionchange', onSel);
+  }, []);
+  useEffect(() => {
+    if (!hint) return undefined;
+    const id = setTimeout(() => setHint(''), 3200);
+    return () => clearTimeout(id);
+  }, [hint]);
+  function highlight() {
+    const r = rangeRef.current;
+    if (!r) {
+      setHint(t('받아 적는 칸에서 강조할 글을 길게 눌러 고른 뒤 눌러 주세요.'));
+      return;
+    }
+    const res = toggleHighlight(note.body, Math.min(r.a, note.body.length), Math.min(r.b, note.body.length));
+    if (!res) {
+      setHint(t('강조할 글이 없어요.'));
+      return;
+    }
+    onPatch({ body: res.body });
+    selRef.current = res.caret;
+    rangeRef.current = { a: res.caret, b: res.caret };
+    requestAnimationFrame(() => {
+      const el = bodyRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(res.caret, res.caret);
+    });
+  }
   const [ins, setIns] = useState(null); // 받아 적는 칸에 말씀 넣기: null | { mode: 'pick' | 'paste', label, text }
   const [fix, setFix] = useState(null); // 영어 교정: null | { loading, orig, start, end, corrected, notes, error }
 
@@ -512,7 +550,7 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
       b = after < 0 ? body.length : after;
     }
     const orig = body.slice(a, b);
-    if (!/[A-Za-z]/.test(orig)) {
+    if (!/[A-Za-z]/.test(stripMarks(orig))) {
       setFix({ error: t('교정할 영어 문장을 찾지 못했어요. 영어를 쓴 문단에 커서를 두거나, 교정할 글을 드래그해서 골라 주세요.') });
       return;
     }
@@ -521,7 +559,7 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
       const res = await fetch('/api/correct', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: orig, lang: getLang() }),
+        body: JSON.stringify({ text: stripMarks(orig), lang: getLang() }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
@@ -633,6 +671,9 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
             {t('저장')}
           </button>
         </div>
+        <button className="icon-btn" onClick={highlight} aria-label={t('형광펜')} title={t('형광펜')}>
+          🖍
+        </button>
         <button className="icon-btn danger" onClick={onDelete} aria-label={t('삭제')}>
           🗑
         </button>
@@ -786,6 +827,13 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
             </div>
           </div>
         )}
+        <div className="bodywrap">
+          <div className="mirror" aria-hidden="true">
+            {splitMarked(note.body).map((part, i) =>
+              part.hl ? <mark key={i}>{part.text}</mark> : <span key={i}>{part.text}</span>
+            )}
+            {'\n\u200b'}
+          </div>
         <textarea
           ref={bodyRef}
           className="body"
@@ -795,6 +843,8 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
           onBlur={(e) => (selRef.current = e.target.selectionStart)}
           placeholder={t('말씀을 들으며 감동받은 부분, 요점을 적어 보세요')}
         />
+        </div>
+        {hint && <p className="msg hint">{hint}</p>}
         <button className="aibtn" onClick={checkEnglish} disabled={fix && fix.loading}>
           {fix && fix.loading ? t('교정 중…') : t('✨ 영어 교정')}
         </button>

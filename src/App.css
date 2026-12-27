@@ -182,7 +182,16 @@ button.wide { width: 100%; margin-top: 8px; }
 .passage-body sup { font-size: 11px; color: var(--accent); margin-right: 3px; font-family: -apple-system, sans-serif; }
 .passage-body .placeholder { color: var(--muted); font-family: inherit; font-size: 14px; }
 textarea.manual { margin-top: 8px; font-family: -apple-system, sans-serif; }
-textarea.body { min-height: 220px; resize: none; line-height: 1.8; overflow: hidden; }
+textarea.body { min-height: 220px; resize: none; line-height: 1.8; overflow: hidden; position: relative; background: transparent; display: block; }
+/* 형광펜: 같은 글을 뒤에 깔고 강조 구간만 노란 배경으로 칠함 */
+.bodywrap { position: relative; background: var(--card); border-radius: var(--radius-s); }
+.bodywrap .mirror {
+  position: absolute; inset: 0; padding: 12px 14px; border: 1px solid transparent; border-radius: var(--radius-s);
+  font: inherit; line-height: 1.8; color: transparent; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal;
+  overflow: hidden; pointer-events: none;
+}
+.bodywrap .mirror mark { background: #fff176; color: transparent; border-radius: 3px; padding: 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.msg.hint { color: var(--muted); margin: 6px 0 0; font-size: 14px; }
 
 .overlay {
   position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); display: flex; align-items: flex-end; justify-content: center;
