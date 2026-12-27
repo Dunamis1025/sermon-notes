@@ -499,6 +499,20 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
   const selRef = useRef(null); // 받아 적는 칸에서 마지막으로 커서가 있던 위치
   const rangeRef = useRef(null); // 받아 적는 칸에서 마지막으로 고른 글 범위 { a, b }
   const [hint, setHint] = useState('');
+  const [bodyFocus, setBodyFocus] = useState(false);
+  const [kb, setKb] = useState(0); // 키보드가 가린 높이 (떠 있는 형광펜 버튼을 키보드 위에 두기 위함)
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return undefined;
+    const upd = () => setKb(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+    upd();
+    vv.addEventListener('resize', upd);
+    vv.addEventListener('scroll', upd);
+    return () => {
+      vv.removeEventListener('resize', upd);
+      vv.removeEventListener('scroll', upd);
+    };
+  }, []);
   // 아이폰에서는 글을 길게 눌러 고르는 동작이 'selectionchange'로만 알려지므로 그걸로 범위를 계속 기억해 둠
   useEffect(() => {
     const onSel = () => {
@@ -840,10 +854,26 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
           value={note.body}
           onChange={(e) => onPatch({ body: e.target.value })}
           onSelect={(e) => (selRef.current = e.target.selectionStart)}
-          onBlur={(e) => (selRef.current = e.target.selectionStart)}
+          onFocus={() => setBodyFocus(true)}
+          onBlur={(e) => {
+            selRef.current = e.target.selectionStart;
+            setBodyFocus(false);
+          }}
           placeholder={t('말씀을 들으며 감동받은 부분, 요점을 적어 보세요')}
         />
         </div>
+        {bodyFocus && (
+          <button
+            className="hlfloat"
+            style={{ bottom: kb + 64 }}
+            onMouseDown={(e) => e.preventDefault()}
+            onTouchStart={(e) => e.preventDefault()}
+            onClick={highlight}
+            aria-label={t('형광펜')}
+          >
+            🖍
+          </button>
+        )}
         {hint && <p className="msg hint">{hint}</p>}
         <button className="aibtn" onClick={checkEnglish} disabled={fix && fix.loading}>
           {fix && fix.loading ? t('교정 중…') : t('✨ 영어 교정')}
