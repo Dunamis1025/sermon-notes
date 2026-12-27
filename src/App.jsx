@@ -877,6 +877,7 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
         </div>
         {ins && ins.mode === 'pick' && (
           <PassagePicker
+            autoFocus
             translation={translation}
             pinned={[]}
             onPin={(p) => insertIntoBody(passageBlock({ verses: [], manual: '', ...p }))}
@@ -887,6 +888,7 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
         {ins && ins.mode === 'paste' && (
           <div className="pastebox">
             <input
+              autoFocus
               type="text"
               value={ins.label}
               onChange={(e) => setIns({ ...ins, label: e.target.value })}

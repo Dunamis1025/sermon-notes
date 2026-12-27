@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { t, getLang } from './i18n';
 import { BOOKS, CHAPTERS, bookDisplay, parseReference, formatReference, suggestBooks, fetchChapter, fetchPassage } from './bible';
 
@@ -10,7 +10,12 @@ const NT = BOOKS.filter(([id]) => id > 39);
 // 말씀 고르기: ① 글자 입력(자동완성) ② 구약/신약 목록 ③ 책 → 장 → 절 탭
 const SINGLE = new Set([31, 57, 63, 64, 65]); // 장이 하나뿐인 책(오바댜·빌레몬서·요이·요삼·유다서)
 
-export default function PassagePicker({ translation, pinned, onPin, onManual, onClose }) {
+export default function PassagePicker({ translation, pinned, onPin, onManual, onClose, autoFocus }) {
+  const inputRef = useRef(null);
+  // 열리자마자 검색창에 커서를 둠 (키보드가 이미 올라와 있으면 그대로 이어서 입력 가능)
+  useLayoutEffect(() => {
+    if (autoFocus && inputRef.current) inputRef.current.focus({ preventScroll: true });
+  }, [autoFocus]);
   const [input, setInput] = useState('');
   const [book, setBook] = useState(null);
   const [chapter, setChapter] = useState(null);
@@ -247,6 +252,7 @@ export default function PassagePicker({ translation, pinned, onPin, onManual, on
     <div className="picker">
       <div className="row">
         <input
+          ref={inputRef}
           type="text"
           value={input}
           onChange={(e) => {
