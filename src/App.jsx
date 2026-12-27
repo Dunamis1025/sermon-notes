@@ -99,6 +99,19 @@ function refLabels(n) {
   return n.passages.map((p) => p.refLabel).join(', ');
 }
 
+// 받아 적는 칸에 넣을 말씀 글: "📖 요한복음 3:16" + 본문
+function passageBlock(p) {
+  const multiCh = p.verses.length > 0 && p.verses.some((v) => v.c !== p.verses[0].c);
+  const body = p.verses.length
+    ? p.verses.length === 1
+      ? p.verses[0].text
+      : p.verses
+          .map((v, j) => `${multiCh && (j === 0 || v.c !== p.verses[j - 1].c) ? `${v.c}:${v.v}` : v.v} ${v.text}`)
+          .join('\n')
+    : '';
+  return `📖 ${p.refLabel}\n${[body, (p.manual || '').trim()].filter(Boolean).join('\n')}`;
+}
+
 const TRANSLATIONS = [
   { code: 'KRV', name: '한국어 (개역한글)' },
   { code: 'RNKSV', name: '한국어 (새번역)' },
@@ -482,6 +495,8 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
   const [paste, setPaste] = useState({ label: '', text: '' });
   const [closed, setClosed] = useState({}); // 접어 둔 말씀 id
   const bodyRef = useRef(null);
+  const selRef = useRef(null); // 받아 적는 칸에서 마지막으로 커서가 있던 위치
+  const [ins, setIns] = useState(null); // 받아 적는 칸에 말씀 넣기: null | { mode: 'pick' | 'paste', label, text }
   const [fix, setFix] = useState(null); // 영어 교정: null | { loading, orig, start, end, corrected, notes, error }
 
   // 영어 교정: 고른 글자가 있으면 그것을, 없으면 커서가 있는 문단을 AI에게 보냄
@@ -552,6 +567,32 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
     el.style.height = Math.max(220, need) + 'px';
     if (window.scrollY !== y) window.scrollTo(0, y);
   }, [note.body]);
+
+  // 말씀을 받아 적는 칸의 커서 자리에 글로 넣음 (설교 중 목사님이 다른 말씀을 찾아 읽어 주실 때)
+  function insertIntoBody(block) {
+    const body = note.body;
+    const pos = Math.min(selRef.current == null ? body.length : selRef.current, body.length);
+    const before = body.slice(0, pos);
+    const after = body.slice(pos);
+    const lead = before && !before.endsWith('\n') ? '\n' : '';
+    const tail = !after.startsWith('\n') ? '\n' : '';
+    const text = lead + block + tail;
+    const caret = pos + text.length;
+    onPatch({ body: before + text + after });
+    selRef.current = caret;
+    setIns(null);
+    requestAnimationFrame(() => {
+      const el = bodyRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(caret, caret);
+    });
+  }
+  function openInsert() {
+    const el = bodyRef.current;
+    if (el && document.activeElement === el) selRef.current = el.selectionStart;
+    setIns({ mode: 'pick', label: '', text: '' });
+  }
 
   function addPassage(p) {
     onPatch({ passages: [...note.passages, { id: String(Date.now()), translation: '', verses: [], manual: '', ...p }] });
@@ -698,12 +739,60 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
       </div>
 
       <div className="field">
-        <label>{t('받아 적기')}</label>
+        <div className="labelrow">
+          <label>{t('받아 적기')}</label>
+          {!ins && (
+            <button className="insertbtn" onClick={openInsert}>
+              {t('📖 말씀 넣기')}
+            </button>
+          )}
+        </div>
+        {ins && ins.mode === 'pick' && (
+          <PassagePicker
+            translation={translation}
+            pinned={[]}
+            onPin={(p) => insertIntoBody(passageBlock({ verses: [], manual: '', ...p }))}
+            onManual={(label) => setIns({ mode: 'paste', label: label || '', text: '' })}
+            onClose={() => setIns(null)}
+          />
+        )}
+        {ins && ins.mode === 'paste' && (
+          <div className="pastebox">
+            <input
+              type="text"
+              value={ins.label}
+              onChange={(e) => setIns({ ...ins, label: e.target.value })}
+              placeholder={t('말씀 이름 (예: 히브리서 12:2)')}
+            />
+            <textarea
+              className="manual"
+              value={ins.text}
+              onChange={(e) => setIns({ ...ins, text: e.target.value })}
+              placeholder={t('다른 성경앱에서 복사한 본문을 여기에 붙여넣어요')}
+              rows={4}
+              autoFocus
+            />
+            <div className="row">
+              <button
+                className="primary"
+                disabled={!ins.text.trim()}
+                onClick={() =>
+                  insertIntoBody(passageBlock({ refLabel: ins.label.trim() || t('말씀'), verses: [], manual: ins.text.trim() }))
+                }
+              >
+                {t('여기에 넣기')}
+              </button>
+              <button onClick={() => setIns(null)}>{t('취소')}</button>
+            </div>
+          </div>
+        )}
         <textarea
           ref={bodyRef}
           className="body"
           value={note.body}
           onChange={(e) => onPatch({ body: e.target.value })}
+          onSelect={(e) => (selRef.current = e.target.selectionStart)}
+          onBlur={(e) => (selRef.current = e.target.selectionStart)}
           placeholder={t('말씀을 들으며 감동받은 부분, 요점을 적어 보세요')}
         />
         <button className="aibtn" onClick={checkEnglish} disabled={fix && fix.loading}>

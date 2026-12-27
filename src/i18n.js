@@ -74,6 +74,8 @@ const EN = {
   '오늘 사용 횟수를 다 썼어요. 내일 다시 해 주세요.': "You've used today's checks. Please try again tomorrow.",
   '교정하지 못했어요. 잠시 뒤에 다시 해 주세요.': "Couldn't check it. Please try again shortly.",
   '그 사이 글이 바뀌어서 적용하지 못했어요. 다시 교정해 주세요.': 'The text changed in the meantime. Please check again.',
+  '📖 말씀 넣기': '📖 Add verse',
+  '여기에 넣기': 'Insert',
   // 기도 제목
   '기도 제목': 'Prayers',
   '나의 기도': 'My prayers',

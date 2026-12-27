@@ -313,3 +313,7 @@ button.primary.small { padding: 8px 18px; font-size: 15px; border-radius: var(--
 .prayedit .row { display: flex; gap: 8px; }
 .prayedit .row button { flex: 1; }
 button.danger { color: var(--danger, #c0392b); }
+
+/* 받아 적는 칸에 말씀 넣기 */
+.labelrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.insertbtn { padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 600; border: 1px solid var(--accent); color: var(--accent); background: transparent; }
