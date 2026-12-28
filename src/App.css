@@ -339,3 +339,7 @@ button.danger { color: var(--danger, #c0392b); }
 .hldot[data-c='p'] { background: #ffc1e3; }
 .hlundo { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); font-size: 20px; padding: 0; cursor: pointer; line-height: 1; }
 .hlundo:disabled { opacity: 0.3; }
+
+/* 받아 적는 칸의 도구 막대: 보이는 화면 맨 위에 작게 붙임 (글 쓰는 아래쪽을 가리지 않도록) */
+.hlbar { position: fixed; left: 10px; z-index: 40; margin-top: calc(env(safe-area-inset-top) + 6px); display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22); opacity: 0.96; }
+.hlbar .hldot, .hlbar .hlundo { width: 34px; height: 34px; font-size: 18px; }

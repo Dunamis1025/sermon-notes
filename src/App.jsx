@@ -516,11 +516,11 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
       /* ignore */
     }
   }, [lastColor]);
-  const [kb, setKb] = useState(0); // 키보드가 가린 높이 (떠 있는 형광펜 버튼을 키보드 위에 두기 위함)
+  const [vvTop, setVvTop] = useState(0); // 보이는 화면 맨 위 위치 (도구 막대를 거기에 붙여 받아 적는 글을 가리지 않게 함)
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return undefined;
-    const upd = () => setKb(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+    const upd = () => setVvTop(Math.round(vv.offsetTop));
     upd();
     vv.addEventListener('resize', upd);
     vv.addEventListener('scroll', upd);
@@ -937,20 +937,8 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
           placeholder={t('말씀을 들으며 감동받은 부분, 요점을 적어 보세요')}
         />
         </div>
-        {bodyFocus && !ins && (
-          <button
-            className="hlfloat vfloat"
-            style={{ bottom: kb + 136 }}
-            onMouseDown={(e) => e.preventDefault()}
-            onTouchStart={(e) => e.preventDefault()}
-            onClick={openInsert}
-            aria-label={t('📖 말씀 넣기')}
-          >
-            📖
-          </button>
-        )}
         {bodyFocus && (
-          <div className="hlpill" style={{ bottom: kb + 64 }} onMouseDown={(e) => e.preventDefault()} onTouchStart={(e) => e.preventDefault()}>
+          <div className="hlbar" style={{ top: vvTop }} onMouseDown={(e) => e.preventDefault()} onTouchStart={(e) => e.preventDefault()}>
             <button className="hlundo" disabled={histRef.current.i <= 0} onClick={() => stepHistory(-1)} aria-label={t('실행 취소')}>
               ↶
             </button>
@@ -960,6 +948,11 @@ function Editor({ note, translation, onPatch, onBack, onDelete, saveState, saved
             {HL_COLORS.map((c) => (
               <button key={c} className="hldot" data-c={c} onClick={() => highlight(c)} aria-label={`${t('형광펜')} ${c}`} />
             ))}
+            {!ins && (
+              <button className="hlundo" onClick={openInsert} aria-label={t('📖 말씀 넣기')}>
+                📖
+              </button>
+            )}
           </div>
         )}
         {hint && <p className="msg hint">{hint}</p>}
